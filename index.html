@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Notes App</title>
+
+  <style>
+    :root{
+      --bg:#000000;
+      --card:#111111;
+      --accent:#ff7a00; /* MAIN ORANGE */
+      --muted:#c9c9c9;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    *{box-sizing:border-box;}
+    body{
+      margin:0; background:var(--bg); color:white; min-height:100vh;
+      display:flex; align-items:center; justify-content:center; padding:20px;
+    }
+
+    .container{
+      width:100%; max-width:980px;
+      display:grid; grid-template-columns: 320px 1fr; gap:20px;
+    }
+
+    .auth, .app{
+      background:var(--card); border-radius:12px; padding:18px;
+      box-shadow:0 6px 20px rgba(0,0,0,0.5);
+    }
+
+    h2{margin:0 0 12px 0; font-size:18px;}
+
+    label{display:block; margin-top:10px; font-size:13px; color:var(--muted);}
+    input[type="text"], input[type="password"], textarea{
+      width:100%; padding:10px; border:1px solid #333; border-radius:8px; margin-top:6px;
+      background:#000; color:white; font-size:14px;
+    }
+
+    button{
+      background:var(--accent); color:white; border:0; padding:10px 12px; border-radius:8px;
+      cursor:pointer; margin-top:12px; font-weight:600;
+    }
+
+    button.ghost{
+      background:transparent; color:var(--accent); border:1px solid #333;
+    }
+
+    .muted{color:var(--muted); font-size:13px;}
+
+    /* sidebar */
+    .sidebar{
+      display:flex; flex-direction:column; gap:12px;
+      height:560px;
+    }
+
+    .avatar{
+      width:48px; height:48px; border-radius:10px;
+      background:var(--accent);
+      display:flex; align-items:center; justify-content:center;
+      color:black; font-weight:700;
+    }
+
+    .notes-list{
+      overflow:auto; padding-right:6px; flex:1;
+    }
+
+    .note-item{
+      background:#0c0c0c; border:1px solid #333; padding:10px; border-radius:8px;
+      margin-bottom:8px; cursor:pointer;
+    }
+
+    .note-item h4{margin:0 0 6px 0; font-size:14px; color:white;}
+    .note-item p{margin:0; font-size:12px; color:var(--muted);}
+
+    .sidebar-footer{
+      display:flex; justify-content:space-between; align-items:center;
+    }
+
+    /* editor */
+    .main{height:560px; display:flex; flex-direction:column;}
+
+    .editor{
+      background:var(--card); border-radius:12px; padding:14px;
+      box-shadow:0 6px 20px rgba(0,0,0,0.4);
+      flex:1; display:flex; flex-direction:column;
+    }
+
+    .editor input{font-size:16px; font-weight:600;}
+    .editor textarea{flex:1; resize:none; margin-top:10px; min-height:220px;}
+
+    .actions{display:flex; gap:8px; margin-top:10px; justify-content:flex-end;}
+    .center{display:flex; align-items:center; justify-content:center; height:100%; color:var(--muted);}
+    .meta{font-size:12px; color:var(--muted);}
+
+    .search input{
+      padding:8px 10px; border-radius:8px; border:1px solid #333;
+      background:black; color:white;
+    }
+
+    @media (max-width:900px){
+      .container{grid-template-columns:1fr;}
+      .sidebar{height:360px;}
+      .main{height:360px;}
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <!-- AUTH -->
+    <div>
+      <div id="authBox" class="auth">
+        <h2>Login or Register</h2>
+
+        <div id="loginForm">
+          <label>Username</label>
+          <input id="loginUser" type="text" placeholder="example: mohamed">
+
+          <label>Password</label>
+          <input id="loginPass" type="password" placeholder="••••••">
+
+          <button id="btnLogin">Login</button>
+
+          <div class="muted">Not registered? <a href="#" id="showRegister" style="color:var(--accent)">Create account</a></div>
+          <div id="loginMsg" class="muted"></div>
+        </div>
+
+        <div id="registerForm" style="display:none;">
+          <label>Username</label>
+          <input id="regUser" type="text">
+
+          <label>Password</label>
+          <input id="regPass" type="password">
+
+          <button id="btnRegister">Register</button>
+
+          <div class="muted">Already have an account? <a href="#" id="showLogin" style="color:var(--accent)">Login</a></div>
+          <div id="regMsg" class="muted"></div>
+        </div>
+      </div>
+
+      <!-- SIDEBAR AFTER LOGIN -->
+      <div id="appSidebar" class="auth" style="display:none;">
+        <div class="sidebar">
+
+          <div class="profile" style="display:flex; gap:12px; align-items:center;">
+            <div class="avatar" id="avatar">U</div>
+            <div>
+              <div id="who" style="font-weight:700;">User</div>
+              <div class="meta" id="when">Online</div>
+            </div>
+          </div>
+
+          <div class="search">
+            <input id="searchInput" placeholder="Search notes...">
+          </div>
+
+          <button id="btnNew" class="ghost">New Note</button>
+
+          <div class="notes-list" id="notesList"></div>
+
+          <div class="sidebar-footer">
+            <span class="muted">Saved locally</span>
+            <button id="btnLogout" class="ghost">Logout</button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN EDITOR -->
+    <div class="app" id="appMain" style="display:none;">
+      <div class="main">
+
+        <div class="editor">
+          <h2 id="editorTitle">Welcome — open or create a note</h2>
+          <div class="meta" id="noteMeta"></div>
+
+          <input id="noteTitle" type="text" placeholder="Note title">
+          <textarea id="noteContent" placeholder="Write something..."></textarea>
+
+          <div class="actions">
+            <button id="saveNote">Save</button>
+            <button id="deleteNote" class="ghost" style="display:none; border-color:#661a1a; color:#ff4d4d;">Delete</button>
+            <button id="clearEditor" class="ghost">Clear</button>
+          </div>
+        </div>
+
+        <div id="hint" class="center">Select a note or create a new one.</div>
+
+      </div>
+    </div>
+
+  </div>
+
+<script>
+/* ========== LOCAL STORAGE HELPERS ========== */
+function storageGet(key, fallback=null){
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+  catch(e){ return fallback; }
+}
+function storageSet(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
+
+const USERS_KEY = 'notes_users';
+const CURR_KEY = 'current_user';
+
+let users = storageGet(USERS_KEY, {});
+let currentUser = storageGet(CURR_KEY, null);
+let notes = [];
+let editingId = null;
+
+/* ========== UI ELEMENTS ========== */
+const authBox   = document.getElementById('authBox');
+const appSidebar= document.getElementById('appSidebar');
+const appMain   = document.getElementById('appMain');
+const avatar    = document.getElementById('avatar');
+const who       = document.getElementById('who');
+const notesList = document.getElementById('notesList');
+const searchInput = document.getElementById('searchInput');
+
+const noteTitle   = document.getElementById('noteTitle');
+const noteContent = document.getElementById('noteContent');
+const noteMeta    = document.getElementById('noteMeta');
+const editorTitle = document.getElementById('editorTitle');
+const hint        = document.getElementById('hint');
+
+/* ========== AUTH LOGIC ========== */
+document.getElementById('showRegister').onclick = e => {
+  e.preventDefault();
+  document.getElementById('loginForm').style.display='none';
+  document.getElementById('registerForm').style.display='block';
+};
+document.getElementById('showLogin').onclick = e => {
+  e.preventDefault();
+  document.getElementById('registerForm').style.display='none';
+  document.getElementById('loginForm').style.display='block';
+};
+
+document.getElementById('btnRegister').onclick = () => {
+  const u = document.getElementById('regUser').value.trim();
+  const p = document.getElementById('regPass').value;
+  const msg = document.getElementById('regMsg');
+
+  if(!u || !p){ msg.textContent="Enter username and password."; return; }
+  if(users[u]){ msg.textContent="Username already exists."; return; }
+
+  users[u] = p;
+  storageSet(USERS_KEY, users);
+  msg.textContent="Account created. You may login now.";
+};
+
+document.getElementById('btnLogin').onclick = () => {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  const msg = document.getElementById('loginMsg');
+
+  if(!u || !p){ msg.textContent="Enter username and password."; return; }
+  if(!users[u] || users[u] !== p){
+    msg.textContent="Invalid username or password.";
+    return;
+  }
+
+  currentUser = u;
+  storageSet(CURR_KEY, u);
+  openApp();
+};
+
+/* ========== LOGOUT ========== */
+document.getElementById('btnLogout').onclick = () => {
+  currentUser = null;
+  storageSet(CURR_KEY, null);
+  authBox.style.display='block';
+  appSidebar.style.display='none';
+  appMain.style.display='none';
+};
+
+/* ========== NOTES STORAGE ========== */
+function notesKey(){ return "notes_" + currentUser; }
+
+function loadNotes(){
+  notes = storageGet(notesKey(), []);
+  renderNotes();
+}
+
+function saveNotes(){
+  storageSet(notesKey(), notes);
+}
+
+/* ========== OPEN APP ========== */
+function openApp(){
+  authBox.style.display='none';
+  appSidebar.style.display='block';
+  appMain.style.display='block';
+
+  avatar.textContent = currentUser[0].toUpperCase();
+  who.textContent = currentUser;
+
+  loadNotes();
+  clearEditor();
+}
+
+/* ========== RENDER NOTES LIST ========== */
+function renderNotes(filter=""){
+  notesList.innerHTML = "";
+
+  notes
+    .filter(n => n.title.toLowerCase().includes(filter.toLowerCase()))
+    .forEach(n => {
+      const div = document.createElement('div');
+      div.className = "note-item";
+      div.innerHTML = `<h4>${n.title}</h4><p>${n.date}</p>`;
+      div.onclick = () => openNote(n.id);
+      notesList.appendChild(div);
+    });
+}
+
+/* SEARCH */
+searchInput.oninput = () => renderNotes(searchInput.value);
+
+/* ========== CREATE NEW NOTE ========== */
+document.getElementById('btnNew').onclick = () => {
+  editingId = null;
+  clearEditor();
+};
+
+/* ========== OPEN NOTE ========== */
+function openNote(id){
+  const n = notes.find(n => n.id === id);
+  if(!n) return;
+
+  editingId = id;
+  noteTitle.value = n.title;
+  noteContent.value = n.content;
+  editorTitle.textContent = "Editing Note";
+  noteMeta.textContent = "Last Edited: " + n.date;
+  hint.style.display='none';
+  document.getElementById('deleteNote').style.display='inline-block';
+}
+
+/* ========== SAVE NOTE ========== */
+document.getElementById('saveNote').onclick = () => {
+  const title = noteTitle.value.trim();
+  const content = noteContent.value.trim();
+
+  if(!title){ alert("Title required."); return; }
+
+  const now = new Date().toLocaleString();
+
+  if(editingId){
+    const n = notes.find(n => n.id === editingId);
+    n.title = title;
+    n.content = content;
+    n.date = now;
+  } else {
+    notes.push({
+      id: Date.now(),
+      title, content,
+      date: now
+    });
+  }
+
+  saveNotes();
+  renderNotes();
+  clearEditor();
+};
+
+/* ========== DELETE NOTE ========== */
+document.getElementById('deleteNote').onclick = () => {
+  if(!editingId) return;
+  notes = notes.filter(n => n.id !== editingId);
+  saveNotes();
+  renderNotes();
+  clearEditor();
+};
+
+/* ========== CLEAR EDITOR ========== */
+document.getElementById('clearEditor').onclick = clearEditor;
+
+function clearEditor(){
+  editingId = null;
+  noteTitle.value="";
+  noteContent.value="";
+  editorTitle.textContent="Create a New Note";
+  noteMeta.textContent="";
+  hint.style.display='block';
+  document.getElementById('deleteNote').style.display='none';
+}
+
+</script>
+
+</body>
+</html>
